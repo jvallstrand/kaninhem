@@ -372,6 +372,20 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 @keyframes wspin{to{transform:rotate(360deg)}}
 .hi-wheel .wspin{transform-box:fill-box;transform-origin:center}
 .hamscene .hi-tube{z-index:6}
+.scene > .nisse{position:absolute;inset:auto;width:11%;z-index:6;cursor:pointer;transition:left var(--dur,600ms) linear,bottom var(--dur,600ms) linear;animation:plop .5s ease-out}
+.nisse .nflip{width:100%;transition:transform .2s}
+.nisse .nflip.left{transform:scaleX(-1)}
+.nisse svg{width:100%;display:block;overflow:visible}
+.nisse.walk svg{animation:nwalk .25s ease-in-out infinite}
+@keyframes nwalk{50%{transform:translateY(-6%) rotate(3deg)}}
+.nisse .nshovel{transform-box:fill-box;transform-origin:30% 10%}
+.nisse.dig .nshovel{animation:ndig .28s ease-in-out infinite alternate}
+@keyframes ndig{to{transform:rotate(-35deg) translateY(-8%)}}
+.nisse.wave svg{animation:nwave .35s ease-in-out 4 alternate}
+@keyframes nwave{to{transform:rotate(-8deg) translateY(-4%)}}
+.nisopt svg{width:40px!important;height:64px!important}
+.nisopt span{font-size:.85rem}
+.nisopt.poor .kidprice{background:#E7E1F4;color:var(--ink)}
 .ic-ham{overflow:visible}
 .hamnm{font-size:1.5rem;cursor:default}
 /* Hunden */
@@ -971,7 +985,7 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
       <p class="hint" style="margin:0;text-align:center">Tryck på hjulet, röret, huset, sandbadet eller gnagpinnen!</p>
       <div class="fact"><span class="fact-k">Hamsterfakta</span><p id="hamFact"></p></div>
       <div class="panel"><h2 class="h2">Inred buren <span class="hint">tryck för att ta bort eller lägga till</span></h2><div class="acc-grid" id="hamItems"></div></div>
-      <div class="giverow"><button class="btn small ghost" id="hamGive">Lämna tillbaka hamstern</button></div>
+      <div class="giverow"><button class="btn small orange" id="nisseBtn">Anlita en gårdstomte</button><button class="btn small ghost" id="hamGive">Lämna tillbaka hamstern</button></div>
     </div>
   </section>
 
@@ -1318,7 +1332,7 @@ const FACTS=[
 ];
 
 /* ---------- Sparat läge ---------- */
-function fresh(){return {bunnies:[],sel:0,cage:'wood',acc:['hay','water','house'],owned:[],wear:{},clean:100,poops:[],coins:0,week:'',course:['low','low','high','tunnel','long','high'],courses:[['low','low','high','tunnel','long','high'],[],[]],editC:0,trainC:'p0',best:{},hopLevel:'easy',kidSitter:null,turtles:null,snorkel:null,sitter:null,ham:null,dogs:[],dogSel:0,cwDone:[],treats:{},bigHome:false,t:Date.now(),adopted:false,muted:false}}
+function fresh(){return {bunnies:[],sel:0,cage:'wood',acc:['hay','water','house'],owned:[],wear:{},clean:100,poops:[],coins:0,week:'',course:['low','low','high','tunnel','long','high'],courses:[['low','low','high','tunnel','long','high'],[],[]],editC:0,trainC:'p0',best:{},hopLevel:'easy',kidSitter:null,hamNisse:null,turtles:null,snorkel:null,sitter:null,ham:null,dogs:[],dogSel:0,cwDone:[],treats:{},bigHome:false,t:Date.now(),adopted:false,muted:false}}
 function migrate(o){
   if(!o||typeof o!=='object')return fresh();
   if(!Array.isArray(o.bunnies)){
@@ -2679,7 +2693,7 @@ function openHamster(){
   if(!S.ham)S.ham=hamFresh();
   show('s-hamster');
   if(!S.ham.adopted){hamAdoptUI();return}
-  const dt=Math.min(3600,Math.max(0,(Date.now()-(S.ham.t||Date.now()))/1000));S.ham.hunger=Math.max(20,S.ham.hunger-dt*.08);S.ham.love=Math.max(20,S.ham.love-dt*.07);S.ham.clean=Math.max(25,S.ham.clean-dt*.03);
+  const dt=S.hamNisse?0:Math.min(3600,Math.max(0,(Date.now()-(S.ham.t||Date.now()))/1000));if(S.hamNisse){nisseFill();S.ham.poops=[]}S.ham.hunger=Math.max(20,S.ham.hunger-dt*.08);S.ham.love=Math.max(20,S.ham.love-dt*.07);S.ham.clean=Math.max(25,S.ham.clean-dt*.03);
   hamScene();
 }
 let hDraft={fur:null,name:''};
@@ -2711,7 +2725,7 @@ function hamScene(){
   $('#hamTray').hidden=true;
   $('#hamFact').textContent=HFACTS[Math.floor(Math.random()*HFACTS.length)];
   $('#hamItems').innerHTML=Object.keys(HITEMS).map(k=>'<button class="acc-chip'+(S.ham.items.includes(k)?' on':'')+'" data-hitem="'+k+'"><span class="ic">'+HITEMS[k].svg+'</span>'+HITEMS[k].name+'</button>').join('');
-  hamUI();setTimeout(()=>hamWander(g),1500);
+  nisseEl();nisseBtn();hamUI();setTimeout(()=>hamWander(g),1500);
 }
 const HAMBG=(function(){let bars='';for(let x=10;x<400;x+=22)bars+='<rect x="'+x+'" y="0" width="3" height="300" fill="#C9D3E8" opacity=".55"/>';const r=rng(17);let fl='';for(let i=0;i<70;i++){const x=r()*400,y=180+r()*118;fl+='<ellipse cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" rx="'+(3+r()*5).toFixed(1)+'" ry="2" fill="'+(i%2?'#E9CF95':'#FFF3D0')+'" transform="rotate('+(r()*180).toFixed(0)+' '+x.toFixed(0)+' '+y.toFixed(0)+')"/>'}
   return '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#DDF7F0"/><circle cx="330" cy="70" r="40" fill="#fff" opacity=".6"/>'+bars+'<rect y="0" width="400" height="10" fill="#9AA0B5"/><rect y="170" width="400" height="130" fill="#F5E2B4"/>'+fl+'<rect y="285" width="400" height="15" fill="#19C3B2"/></svg>'})();
@@ -2796,7 +2810,7 @@ $('#hamTray').addEventListener('click',e=>{
     if(v==='hand'){const g=HG;HM.busy=true;HM.body.classList.add('hug');hamHearts(6);hamOv('joy',2000);hamToast(S.ham.name+' sitter tryggt i din hand.');setTimeout(()=>{if(g!==HG)return;HM.body.classList.remove('hug');HM.busy=false;S.ham.love=clamp(S.ham.love+15);save();hamUI()},1600)}}
 });
 function hamAddPoop(){if(!HM||S.ham.poops.length>=4)return;const p={id:Date.now()+''+Math.floor(Math.random()*1e4),x:R(8,80),y:R(2,20)};S.ham.poops.push(p);hamRenderPoop(p);hamUI()}
-function hamRenderPoop(p){if(!HM)return;const d=document.createElement('div');d.className='poop';d.style.width='5%';d.style.left=p.x+'%';d.style.bottom=p.y+'%';d.innerHTML='<svg viewBox="0 0 40 30">'+POOP+'</svg>';d.addEventListener('pointerdown',e=>{e.stopPropagation();S.ham.poops=S.ham.poops.filter(q=>q.id!==p.id);d.remove();beep(1200,.08,'square');hamUI();save()});HM.floor.appendChild(d)}
+function hamRenderPoop(p){if(!HM)return;const d=document.createElement('div');d.className='poop';d.dataset.id=p.id;d.style.width='5%';d.style.left=p.x+'%';d.style.bottom=p.y+'%';d.innerHTML='<svg viewBox="0 0 40 30">'+POOP+'</svg>';d.addEventListener('pointerdown',e=>{e.stopPropagation();S.ham.poops=S.ham.poops.filter(q=>q.id!==p.id);d.remove();beep(1200,.08,'square');hamUI();save()});HM.floor.appendChild(d)}
 function hamWander(g){
   if(g!==HG)return;setTimeout(()=>hamWander(g),R(2500,5000));
   if(!HM||HM.busy||$('#s-hamster').hidden)return;
@@ -2810,16 +2824,91 @@ let hamGiveArm=0;
 $('#hamGive').addEventListener('click',()=>{
   const n=S.ham.name;
   if(Date.now()-hamGiveArm>4000){hamGiveArm=Date.now();$('#hamGive').textContent='Säker? Tryck igen så flyttar '+n;beep(300,.12);return}
-  hamGiveArm=0;$('#hamGive').textContent='Lämna tillbaka hamstern';S.ham=hamFresh();HG++;HM=null;save();beep(500,.2,'triangle');hamAdoptUI();
+  hamGiveArm=0;$('#hamGive').textContent='Lämna tillbaka hamstern';S.ham=hamFresh();S.hamNisse=null;HG++;HM=null;save();beep(500,.2,'triangle');hamAdoptUI();
   const p=document.querySelector('#hamAdopt .panel p');if(p)p.textContent=n+' har flyttat till ett nytt, snällt hem. Vill du adoptera en ny hamster?';
 });
 $('#hamItems').addEventListener('click',e=>{const t=e.target.closest('[data-hitem]');if(!t)return;const k=t.dataset.hitem;if(S.ham.items.includes(k))S.ham.items=S.ham.items.filter(x=>x!==k);else S.ham.items.push(k);beep(700,.08);save();hamScene()});
 setInterval(()=>{
   if(!S.ham||!S.ham.adopted||$('#s-hamster').hidden||!HM)return;
-  const s=S.ham;s.hunger=clamp(s.hunger-.25);s.love=clamp(s.love-.2);s.clean=clamp(s.clean-.07);s.t=Date.now();
-  if(Math.random()<1/150)hamAddPoop();
+  const s=S.ham;s.t=Date.now();
+  if(S.hamNisse){nisseFill();if(Math.random()<1/45)hamAddPoop()}
+  else{s.hunger=clamp(s.hunger-.25);s.love=clamp(s.love-.2);s.clean=clamp(s.clean-.07);if(Math.random()<1/150)hamAddPoop()}
   hamUI();if(++hamTickN%5===0)save();
 },1000);
+
+/* ---------- Tomtenisse i hamsterburen ---------- */
+function nisseSVG(o){
+  return '<svg viewBox="0 0 50 80"><g class="nshovel"><path d="M40 34L46 70" stroke="#8A5A2B" stroke-width="3" stroke-linecap="round"/><path d="M41 64l10 2-2 12-11-3Z" fill="#7D7A73"/><path d="M43 66l6 1" stroke="#A9A69E" stroke-width="1.5"/></g>'+
+    '<path d="M11 74h12l1 5H9q-1-4 2-5Z" fill="#B07A45"/><path d="M27 74h12q3 1 2 5H26Z" fill="#B07A45"/>'+
+    '<rect x="14" y="60" width="9" height="15" rx="3" fill="'+o.pants+'"/><rect x="27" y="60" width="9" height="15" rx="3" fill="'+o.pants+'"/>'+
+    '<path d="M9 46q16-9 32 0l3 18H6Z" fill="'+o.coat+'"/><g stroke="'+o.knit+'" stroke-width="1.4" opacity=".7"><path d="M10 52h30M8 57h34"/></g><rect x="7" y="60" width="36" height="4" rx="2" fill="#5A3B22"/>'+
+    '<rect x="1" y="45" width="8" height="16" rx="4" fill="'+o.coat+'" transform="rotate(14 5 45)"/><rect x="37" y="43" width="8" height="16" rx="4" fill="'+o.coat+'" transform="rotate(-40 41 43)"/><circle cx="2.5" cy="61" r="3.2" fill="#8E8A84"/><circle cx="44" cy="55" r="3.2" fill="#8E8A84"/>'+
+    '<circle cx="25" cy="33" r="11" fill="#EBC3A0"/>'+
+    '<path d="M12 33q-2 24 13 27q15-3 13-27q-5 8-13 8t-13-8Z" fill="#D9D6CF"/><path d="M18 42q3 10 7 14M32 42q-3 10-7 14M25 42v15" stroke="#B9B5AC" stroke-width="1.2" fill="none"/>'+
+    '<path d="M16 35q4-3 9 0q5-3 9 0q-4 4-9 2q-5 2-9-2Z" fill="#C9C5BC"/>'+
+    '<ellipse cx="25" cy="32" rx="4.2" ry="3.6" fill="#E59A86"/><circle cx="20" cy="28" r="1.5" fill="#2B2350"/><circle cx="30" cy="28" r="1.5" fill="#2B2350"/><path d="M17 25.5l5-.8M28 24.7l5 .8" stroke="#B9B5AC" stroke-width="1.8" stroke-linecap="round"/>'+
+    '<path d="M11 27Q10 6 27 5Q42 6 44 20Q46 30 40 34Q39 24 37 20Q36 27 39 27Z" fill="'+o.cap+'"/><path d="M10 25q15-5 29 0v4q-14-4-29 0Z" fill="'+o.capband+'"/><circle cx="40" cy="35" r="2.6" fill="'+o.capband+'"/>'+
+    (o.braids?'<g fill="'+o.braids+'"><path d="M12 29q-4 8-1 16q3-1 4-3q-2-6 0-12Z"/><path d="M38 29q4 8 1 16q-3-1-4-3q2-6 0-12Z"/></g>':'')+'</svg>';
+}
+const NISSAR={
+  knut:{name:'Gårdstomten Knut',price:4,svg:nisseSVG({coat:'#8E8A84',knit:'#6E6A64',pants:'#6B4A2E',cap:'#B23A3A',capband:'#8C2B2B'}),hi:['Skyffel skyffel! Nu är det rent och fint.','Jag har fyllt på matskålen.','Här på gården sköter vi djuren väl, {n}.','Ett nytt lager mjukt strö, precis som i ladan.','Tomten ser alltid till att djuren har det bra.']},
+  stina:{name:'Gårdstomten Stina',price:4,svg:nisseSVG({coat:'#7A5A3C',knit:'#5E432B',pants:'#55606E',cap:'#9E2F3A',capband:'#7A2230',braids:'#C9C5BC'}),hi:['Nu är buren skinande ren!','Jag gav {n} lite färskt vatten.','Gårdstomtar älskar att städa i stallet!','Pst, jag sparar några solrosfrön åt {n}.']}
+};
+let NS=null;
+function nisseSay(m){const n=NISSAR[S.hamNisse];if(!n||!HM)return;const t=m||n.hi[Math.floor(Math.random()*n.hi.length)];hamToast(n.name+': '+t.replace(/\{n\}/g,S.ham.name));beep(R(900,1150),.08,'triangle')}
+function nisseFill(){if(!S.hamNisse||!S.ham)return;const s=S.ham;s.hunger=Math.max(s.hunger,96);s.love=Math.max(s.love,90);s.clean=100}
+function nisseBtn(){const b=$('#nisseBtn');if(b)b.textContent=S.hamNisse?'Hej då '+NISSAR[S.hamNisse].name.replace('Gårdstomten ',''):'Anlita en gårdstomte'}
+function nisseEl(){
+  if(!HM)return;const old=HM.sc.querySelector('.nisse');if(old)old.remove();NS=null;
+  if(!S.hamNisse)return;const n=NISSAR[S.hamNisse],el=document.createElement('div');el.className='nisse';el.setAttribute('role','button');el.setAttribute('aria-label',n.name);
+  el.innerHTML='<div class="nflip">'+n.svg+'</div>';el.style.left='62%';el.style.bottom='4%';
+  el.addEventListener('pointerdown',e=>{e.stopPropagation();nisseSay();hamHearts(2)});
+  HM.sc.querySelector('.fx').before(el);NS={el,flip:el.querySelector('.nflip'),x:62,y:4,busy:false};
+  const g=HG;setTimeout(()=>nisseLoop(g),1200);
+}
+function nisseMove(x,y,cb){
+  if(!NS)return;x=Math.max(1,Math.min(88,x));const dx=x-NS.x,d=Math.hypot(dx,y-NS.y),dur=Math.max(300,d*45);
+  if(Math.abs(dx)>.5)NS.flip.classList.toggle('left',dx<0);
+  NS.el.style.setProperty('--dur',dur+'ms');NS.el.classList.add('walk');NS.el.style.left=x+'%';NS.el.style.bottom=y+'%';NS.x=x;NS.y=y;
+  setTimeout(()=>{if(NS)NS.el.classList.remove('walk');cb&&cb()},dur);
+}
+function nisseLoop(g){
+  if(g!==HG||!S.hamNisse||!NS)return;
+  const next=ms=>setTimeout(()=>nisseLoop(g),ms);
+  if(NS.busy||$('#s-hamster').hidden){next(1500);return}
+  const p=S.ham.poops[0];
+  if(p){
+    NS.busy=true;
+    nisseMove(p.x+4,p.y,()=>{
+      if(g!==HG||!NS)return;NS.flip.classList.add('left');NS.el.classList.add('dig');
+      let n=0;const iv=setInterval(()=>{beep(R(180,260),.06,'sawtooth');if(++n>3)clearInterval(iv)},220);
+      setTimeout(()=>{
+        if(g!==HG||!NS)return;NS.el.classList.remove('dig');
+        S.ham.poops=S.ham.poops.filter(q=>q.id!==p.id);const d=HM.floor.querySelector('.poop[data-id="'+p.id+'"]');if(d)d.remove();
+        const sp=document.createElement('div');sp.className='fx-i spark';sp.style.left=(p.x+2)+'%';sp.style.bottom=(p.y+3)+'%';sp.innerHTML='<svg viewBox="0 0 24 24">'+SPARK_Y+'</svg>';HM.fx.appendChild(sp);setTimeout(()=>sp.remove(),900);
+        S.ham.clean=100;beep(1200,.08,'triangle');if(Math.random()<.5)nisseSay('Skyffel skyffel! Bajset är borta.');hamUI();save();NS.busy=false;next(1200);
+      },1100);
+    });
+    return;
+  }
+  const r=Math.random();
+  if(r<.25){const b=HM.sc.querySelector('.hi-bowl');if(b){NS.busy=true;const a=b.getBoundingClientRect(),c=HM.sc.getBoundingClientRect();nisseMove((a.left-c.left)/c.width*100+(a.width/c.width*100)-2,3,()=>{if(g!==HG||!NS)return;NS.flip.classList.add('left');NS.el.classList.add('dig');beep(500,.15,'triangle');setTimeout(()=>{if(!NS)return;NS.el.classList.remove('dig');S.ham.hunger=100;hamUI();if(Math.random()<.4)nisseSay('Jag har fyllt på matskålen.');NS.busy=false;next(R(3000,5000))},900)});return}}
+  if(r<.35&&HM&&!HM.busy&&!HM.hidden){NS.busy=true;nisseMove(Math.max(1,HM.x+16),4,()=>{if(g!==HG||!NS)return;NS.flip.classList.add('left');NS.el.classList.add('wave');hamHearts(2);hamOv('joy',1400);S.ham.love=clamp(S.ham.love+3);setTimeout(()=>{if(NS){NS.el.classList.remove('wave');NS.busy=false}hamUI();next(R(3000,5000))},1400)});return}
+  nisseMove(R(5,85),R(2,16),()=>next(R(2500,4500)));
+}
+$('#nisseBtn').addEventListener('click',()=>{
+  if(!HM)return;
+  if(S.hamNisse){nisseSay('Hej då! Ring mig igen när buren behöver städas.');S.hamNisse=null;save();setTimeout(()=>{nisseEl();nisseBtn();hamUI()},1000);beep(500,.2,'triangle');return}
+  const t=$('#hamTray');t.dataset.k='nisse';
+  t.innerHTML=Object.keys(NISSAR).map(k=>{const n=NISSAR[k];return '<button class="opt nisopt'+(S.coins<n.price?' poor':'')+'" data-nisse="'+k+'">'+n.svg+'<span>'+n.name+'</span><span class="kidprice">'+COIN_SVG+n.price+' kr</span></button>'}).join('');
+  t.hidden=false;beep(650,.08);hamToast('Gårdstomtarna är lika små som en hamster. De skyfflar bajs, städar och fyller på maten!');
+});
+$('#hamTray').addEventListener('click',e=>{
+  const b=e.target.closest('[data-nisse]');if(!b)return;const n=NISSAR[b.dataset.nisse];
+  if(S.coins<n.price){beep(220,.2,'triangle');hamToast('Du behöver '+(n.price-S.coins)+' kr till. Hämta veckopeng i affären eller spela ett spel!');return}
+  S.coins-=n.price;S.hamNisse=b.dataset.nisse;nisseFill();save();renderWallet();$('#hamTray').hidden=true;nisseEl();nisseBtn();hamUI();chime();
+  setTimeout(()=>nisseSay('Hej! Jag tar hand om buren åt '+S.ham.name+'. Skyffeln är med!'),300);
+});
 
 /* ---------- Hunden ---------- */
 const DOGS={
@@ -3491,7 +3580,7 @@ function openHub(){
   const bpics=bun.length?bun.slice(0,3).map(b=>'<span class="pp'+(b.baby?' small':'')+'">'+bunnySVG(furOf(b),'happy',S.wear[b.id])+'</span>').join(''):'<span class="pp ghost">'+bunnySVG(FURS[0],'happy')+'</span>';
   const bneed=S.kidSitter?'':bun.some(b=>b.hunger<30)?'Hungriga!':(bun.some(b=>b.love<30)?'Vill mysa!':'');
   const hpic=ham?'<span class="pp">'+hamSVG(hfur(),'happy',0)+'</span>':'<span class="pp ghost">'+hamSVG(HFURS[0],'happy',0)+'</span>';
-  const hneed=ham&&ham.hunger<30?'Hungrig!':'';
+  const hneed=S.hamNisse?'':ham&&ham.hunger<30?'Hungrig!':'';
   const dpics=dogs.length?dogs.slice(0,3).map(d=>'<span class="pp">'+dogSVG(d.breed,'happy',{muddy:d.muddy})+'</span>').join(''):'<span class="pp ghost">'+dogSVG('cocker','happy')+'</span>';
   const dneed=S.sitter?'':dogs.some(d=>d.walk<30)?'Vill gå ut!':(dogs.some(d=>d.hunger<30)?'Hungrig!':'');
   $('#hubPets').innerHTML=
@@ -3607,8 +3696,8 @@ $('#mReset').addEventListener('click',()=>{
   try{localStorage.removeItem(KEY)}catch(e){}
   save();$('#sheet').hidden=true;G++;P={};B=[];DR={outfit:{},theme:THEMES[0],slot:'head'};DGEN++;DH=null;HG++;HM=null;openHub();
 });
-const APP_VERSION='1.35';
-const APP_DATE='27 okt 2026';
+const APP_VERSION='1.36';
+const APP_DATE='26 dec 2026';
 $('#ver').textContent='Version '+APP_VERSION+' ('+APP_DATE+')';
 $('#updBtn').addEventListener('click',()=>updateApp($('#updBtn'),'Uppdaterar...'));
 $('#mReload').addEventListener('click',()=>updateApp($('#mReload'),'Laddar om...'));
